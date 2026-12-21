@@ -1,4 +1,4 @@
-# RecompBot — Dual-Channel AI Fitness & Nutrition Copilott
+# RecompBot — Dual-Channel AI Fitness & Nutrition Copilot
 
 **RecompBot** is a low-friction, safety-first fitness and nutrition copilot that operates across **WhatsApp** and a **Companion Web/Mobile App (PWA)**, powered by a shared **FastAPI** backend, **Supabase (PostgreSQL)**, and **Gemini 3.5 Flash-Lite**.
 

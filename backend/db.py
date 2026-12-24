@@ -1,5 +1,6 @@
 import os
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from typing import Any, Optional
 from dotenv import load_dotenv
 from supabase import Client, create_client
@@ -16,6 +17,12 @@ if not SUPABASE_URL or not SUPABASE_KEY:
     )
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+APP_TIMEZONE = ZoneInfo("Asia/Kolkata")
+
+
+def get_today_ist() -> str:
+    """Return today's date in IST as 'YYYY-MM-DD'."""
+    return datetime.now(APP_TIMEZONE).date().isoformat()
 
 
 # ---------------------------------------------------------------------------
@@ -157,7 +164,7 @@ def log_meal(
     """Insert a new meal log entry for a user."""
     payload = {
         "user_id": user_id,
-        "logged_date": logged_date or date.today().isoformat(),
+        "logged_date": logged_date or get_today_ist(),
         "meal_type": meal_type,
         "description": description,
         "calories": calories,
@@ -173,7 +180,7 @@ def log_meal(
 
 def get_meals_for_date(user_id: str, target_date: Optional[str] = None) -> list[dict[str, Any]]:
     """Fetch all meals logged by a user on a given date (defaults to today)."""
-    d = target_date or date.today().isoformat()
+    d = target_date or get_today_ist()
     res = (
         supabase.table("meal_logs")
         .select("*")

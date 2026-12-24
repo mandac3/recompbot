@@ -3,6 +3,9 @@ import streamlit as st
 
 API_BASE_URL = "http://127.0.0.1:8000"
 
+from urllib.parse import quote_plus
+
+
 def render_workout_plan(plan: dict):
     plan_data = plan.get("plan_json", plan)
     st.success(f"Active Plan: **{plan.get('title', 'Workout Plan')}**")
@@ -17,21 +20,54 @@ def render_workout_plan(plan: dict):
         with st.expander(f"Day {idx}: {focus}", expanded=(idx == 1)):
             exercises = day.get("exercises", [])
             if exercises:
-                rows = [
-                    {
-                        "Exercise": ex.get("name", ""),
-                        "Sets": ex.get("sets", ""),
-                        "Reps": ex.get("reps", ""),
-                        "Rest (s)": ex.get("rest_seconds", ""),
-                        "Notes": ex.get("notes", ""),
-                    }
-                    for ex in exercises
-                ]
-                st.dataframe(rows, use_container_width=True, hide_index=True)
+                rows = []
+                for ex in exercises:
+                    name = ex.get("name", "")
+                    yt_url = ex.get("video_url") or (
+                        f"https://www.youtube.com/results?search_query={quote_plus(name + ' proper form short')}"
+                    )
+                    rows.append(
+                        {
+                            "Exercise": name,
+                            "Sets": ex.get("sets", ""),
+                            "Reps": ex.get("reps", ""),
+                            "Rest (s)": ex.get("rest_seconds", ""),
+                            "Notes": ex.get("notes", ""),
+                            "How to do it": yt_url,
+                        }
+                    )
+
+                st.dataframe(
+                    rows,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "How to do it": st.column_config.LinkColumn(
+                            "How to do it",
+                            display_text="▶️ Watch",
+                        )
+                    },
+                )
             else:
                 st.write("No exercises listed for this day.")
 
 st.set_page_config(page_title="RecompBot", page_icon="💪", layout="centered")
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 2.5rem;
+            padding-bottom: 2rem;
+            max-width: 820px;
+        }
+        h1 {
+            padding-top: 0.25rem !important;
+            margin-bottom: 0.2rem !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 st.title("💪 RecompBot")
 st.caption("AI-driven meal tracking, deterministic macro budgets & workout splits.")
 

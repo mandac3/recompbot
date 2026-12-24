@@ -150,7 +150,7 @@ def get_today_budget(phone_number: str):
     remaining = math_engine.calculate_remaining_budget(targets, consumed)
 
     return {
-        "date": date.today().isoformat(),
+        "date": get_today_ist(),
         "targets": targets,
         "consumed": consumed,
         "remaining": remaining,

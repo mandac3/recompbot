@@ -45,3 +45,4 @@ recompbot/
 ├── .env                   # Local API keys (git-ignored)
 ├── .gitignore
 └── README.md
+└── frontend

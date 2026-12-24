@@ -16,6 +16,41 @@ if not GEMINI_API_KEY:
 client = genai.Client(api_key=GEMINI_API_KEY)
 MODEL_NAME = "gemini-3.5-flash-lite"
 
+import time
+
+# Ordered list: your primary model first, fallback second
+MODEL_CANDIDATES = [
+    MODEL_NAME,
+    "gemini-2.5-flash",
+]
+
+
+def _generate_with_fallback(contents, config=None, max_retries: int = 2):
+    """Call Gemini with automatic retries and model fallback on transient errors."""
+    last_error = None
+
+    for model_name in MODEL_CANDIDATES:
+        for attempt in range(max_retries):
+            try:
+                return client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+            except Exception as e:
+                last_error = e
+                err_text = str(e).lower()
+                is_transient = any(
+                    token in err_text
+                    for token in ["503", "429", "unavailable", "overloaded", "resource exhausted", "timeout"]
+                )
+                if not is_transient:
+                    raise
+                if attempt < max_retries - 1:
+                    time.sleep(1.5 * (attempt + 1))
+
+    raise last_error
+
 
 # ---------------------------------------------------------------------------
 # Pydantic Schemas (Strictly enforced JSON outputs)
@@ -83,8 +118,7 @@ def analyze_meal(
             types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
         )
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
+    response = _generate_with_fallback(
         contents=contents,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -112,8 +146,7 @@ def generate_workout_plan(
         "Prioritize safe, balanced compound and isolation movements with clear rep ranges."
     )
 
-    response = client.models.generate_content(
-        model=MODEL_NAME,
+    response = _generate_with_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",

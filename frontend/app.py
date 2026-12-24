@@ -3,6 +3,34 @@ import streamlit as st
 
 API_BASE_URL = "http://127.0.0.1:8000"
 
+def render_workout_plan(plan: dict):
+    plan_data = plan.get("plan_json", plan)
+    st.success(f"Active Plan: **{plan.get('title', 'Workout Plan')}**")
+
+    days = plan_data.get("days", [])
+    if not days:
+        st.json(plan_data)
+        return
+
+    for idx, day in enumerate(days, start=1):
+        focus = day.get("focus", f"Day {idx}")
+        with st.expander(f"Day {idx}: {focus}", expanded=(idx == 1)):
+            exercises = day.get("exercises", [])
+            if exercises:
+                rows = [
+                    {
+                        "Exercise": ex.get("name", ""),
+                        "Sets": ex.get("sets", ""),
+                        "Reps": ex.get("reps", ""),
+                        "Rest (s)": ex.get("rest_seconds", ""),
+                        "Notes": ex.get("notes", ""),
+                    }
+                    for ex in exercises
+                ]
+                st.dataframe(rows, use_container_width=True, hide_index=True)
+            else:
+                st.write("No exercises listed for this day.")
+
 st.set_page_config(page_title="RecompBot", page_icon="💪", layout="centered")
 st.title("💪 RecompBot")
 st.caption("AI-driven meal tracking, deterministic macro budgets & workout splits.")
@@ -136,7 +164,24 @@ with tab_meal:
 # Tab 3: Workout Plan
 # ---------------------------------------------------------------------------
 with tab_workout:
-    st.subheader("Generate a Custom Workout Split")
+    st.subheader("Your Current Workout Plan")
+    try:
+        latest_resp = requests.get(
+            f"{API_BASE_URL}/workouts/latest",
+            params={"phone_number": phone_number},
+            timeout=10,
+        )
+        if latest_resp.status_code == 200:
+            render_workout_plan(latest_resp.json().get("workout_plan", {}))
+        elif latest_resp.status_code == 404:
+            st.info("No saved workout plan yet. Generate one below!")
+        else:
+            st.error(f"Error {latest_resp.status_code}: {latest_resp.text}")
+    except requests.RequestException as e:
+        st.error(f"Could not fetch latest plan: {e}")
+
+    st.divider()
+    st.subheader("Generate a New Workout Split")
     with st.form("workout_form"):
         days_per_week = st.slider("Days per week", 1, 7, 5)
         equipment = st.text_input("Available equipment", value="dumbbells and gym machines")
@@ -157,9 +202,7 @@ with tab_workout:
                     timeout=60,
                 )
                 if resp.status_code == 200:
-                    plan = resp.json().get("workout_plan", {})
-                    st.success(f"Saved: **{plan.get('title', 'Workout Plan')}**")
-                    st.json(plan.get("plan_json", plan))
+                    st.rerun()
                 else:
                     st.error(f"Error {resp.status_code}: {resp.text}")
             except requests.RequestException as e:

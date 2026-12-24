@@ -179,3 +179,15 @@ def create_workout_plan(req: WorkoutRequest):
         plan_json=plan.model_dump(),
     )
     return {"workout_plan": saved}
+
+@app.get("/workouts/latest")
+def get_latest_workout(phone_number: str):
+    user = db.get_user_by_phone(phone_number)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    plan = db.get_latest_workout_plan(user["id"])
+    if not plan:
+        raise HTTPException(status_code=404, detail="No workout plan found yet.")
+
+    return {"workout_plan": plan}

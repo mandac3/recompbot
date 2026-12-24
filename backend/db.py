@@ -196,6 +196,19 @@ def get_daily_totals(user_id: str, target_date: Optional[str] = None) -> dict[st
     }
 
 
+def get_latest_workout_plan(user_id: str):
+    """Fetch the most recently saved workout plan for a user."""
+    res = (
+        supabase.table("workout_plans")
+        .select("*")
+        .eq("user_id", user_id)
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+    return res.data[0] if res.data else None
+
+
 # Quick local connection test
 if __name__ == "__main__":
     print("Testing Supabase connection...")
